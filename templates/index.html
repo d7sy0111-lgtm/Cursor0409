@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2026 ワールドカップ出場国くじ</title>
+  <style>
+    :root {
+      --bg: #0c1424;
+      --surface: #151f33;
+      --border: #2a3a5c;
+      --text: #e8eef8;
+      --muted: #8fa3c4;
+      --accent: #22c55e;
+      --accent-dim: #16a34a;
+      --error: #f87171;
+      --gold: #eab308;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      background: radial-gradient(ellipse 120% 80% at 50% -20%, #1a2d4d 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+    header { margin-bottom: 2rem; text-align: center; }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 0 0.5rem;
+      letter-spacing: 0.02em;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    form.draw-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    input[type="number"] {
+      width: 5rem;
+      padding: 0.55rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+    }
+    input[type="number"]:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button[type="submit"] {
+      padding: 0.6rem 1.4rem;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dim) 100%);
+      color: #052e16;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button[type="submit"]:hover {
+      filter: brightness(1.08);
+    }
+    .flash {
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid var(--error);
+      color: #fecaca;
+    }
+    .result {
+      text-align: center;
+    }
+    .result h2 {
+      font-size: 0.95rem;
+      color: var(--gold);
+      font-weight: 600;
+      margin: 0 0 1rem;
+    }
+    .result ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .result li {
+      font-size: 1.15rem;
+      font-weight: 600;
+      padding: 0.5rem 0.75rem;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    details {
+      margin-top: 0.5rem;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 0.5rem 0;
+    }
+    summary:hover { color: var(--text); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+      gap: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      max-height: 14rem;
+      overflow-y: auto;
+      padding-top: 0.5rem;
+    }
+    .grid span { color: var(--text); }
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>2026 ワールドカップ出場国くじ</h1>
+      <p class="sub">出場 {{ team_count }} カ国から重複なしで抽選（暗号論的乱数）</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, msg in messages %}
+        {% if category == 'error' %}
+          <div class="flash" role="alert">{{ msg }}</div>
+        {% endif %}
+      {% endfor %}
+    {% endwith %}
+
+    <div class="card">
+      {% if picks %}
+      <div class="result">
+        <h2>抽選結果（{{ count }} カ国）</h2>
+        <ul>
+          {% for name in picks %}
+          <li>{{ name }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <p style="text-align:center;margin-top:1.25rem;">
+        <a href="{{ url_for('index') }}" style="color:var(--accent);">もう一度引く</a>
+      </p>
+      {% else %}
+      <form class="draw-form" method="post" action="{{ url_for('draw') }}">
+        <label>
+          引く国数
+          <input type="number" name="count" value="1" min="1" max="{{ team_count }}" required>
+        </label>
+        <button type="submit">くじを引く</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>出場国一覧（{{ team_count }}）</summary>
+        <div class="grid">
+          {% for name in teams %}
+          <span>{{ loop.index }}. {{ name }}</span>
+          {% endfor %}
+        </div>
+      </details>
+    </div>
+
+    <footer>FIFA World Cup 26™ 出場国リストに基づくデモ</footer>
+  </div>
+</body>
+</html>
